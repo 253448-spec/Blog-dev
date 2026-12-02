@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>InkStack Studio · Panel de Administración</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Vista 3: Suscriptores -->
+  <main id="viewSubscribers" class="hidden max-w-3xl mx-auto px-6 py-8">
+    <div class="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-sm">
+      <div class="flex items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-xl font-bold text-zinc-900 dark:text-white mb-1">Suscriptores del Newsletter</h2>
+          <p id="subsCount" class="text-xs text-zinc-500 mono">Cargando...</p>
+        </div>
+        <button onclick="loadSubscribers()" class="px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+          Actualizar
+        </button>
+      </div>
+      <div id="subsList" class="divide-y divide-zinc-200 dark:divide-zinc-800"></div>
+    </div>
+  </main>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+  <!-- Vista 3: Suscriptores -->
+  <main id="viewSubscribers" class="hidden max-w-3xl mx-auto px-6 py-8">
+    <div class="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-sm">
+      <div class="flex items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-xl font-bold text-zinc-900 dark:text-white mb-1">Suscriptores del Newsletter</h2>
+          <p id="subsCount" class="text-xs text-zinc-500 mono">Cargando...</p>
+        </div>
+        <button onclick="loadSubscribers()" class="px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+          Actualizar
+        </button>
+      </div>
+      <div id="subsList" class="divide-y divide-zinc-200 dark:divide-zinc-800"></div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const saved = localStorage.getItem("inkstack_admin_theme") || "light";
+      document.documentElement.classList.toggle("dark", saved === "dark");
+    })();
+  </script>
+</head>
+<body class="bg-zinc-50 text-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 min-h-screen transition-colors duration-200">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-zinc-200/80 dark:border-zinc-800/80 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="mono w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center text-xs font-bold shadow-sm shadow-sky-500/25">&lt;/&gt;</span>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold text-zinc-900 dark:text-white tracking-tight leading-tight">InkStack Studio</h1>
+          <p class="text-[11px] text-zinc-500 dark:text-zinc-400 mono">CMS Admin · API :8080</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="inline-flex rounded-xl bg-zinc-100 dark:bg-zinc-900 p-1 border border-zinc-200 dark:border-zinc-800">
+          <button onclick="switchTab('articles')" id="tabBtnArticles"
+            class="px-3.5 py-1.5 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-sm text-xs font-semibold transition">
+            Artículos
+          </button>
+          <button onclick="switchTab('profile')" id="tabBtnProfile"
+            class="px-3.5 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white text-xs font-medium transition">
+            Mi Perfil / Sobre mí
+          </button>
+          <button onclick="switchTab('subscribers')" id="tabBtnSubscribers"
+            class="px-3.5 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white text-xs font-medium transition">
+            Suscriptores
+          </button>
+        </div>
+
+        <a href="http://127.0.0.1:8082/" target="_blank"
+          class="px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-xs font-semibold text-zinc-700 dark:text-zinc-200 transition">
+          Ver Blog Público &nearr;
+        </a>
+
+        <button id="themeToggleBtn" onclick="toggleTheme()" title="Cambiar modo claro/oscuro"
+          class="w-9 h-9 rounded-xl bg-white dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 flex items-center justify-center text-sm text-zinc-700 dark:text-zinc-200 transition">
+          ☾
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-md px-4 py-3 rounded-xl border shadow-xl text-sm font-medium"></div>
+
+  <!-- Modal Editar Artículo -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden bg-zinc-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-5 pb-3 border-b border-zinc-200 dark:border-zinc-800">
+        <div>
+          <h3 class="text-lg font-bold text-zinc-900 dark:text-white">Editar Artículo</h3>
+          <p id="editModalSubtitle" class="text-xs text-zinc-500 mono"></p>
+        </div>
+        <button onclick="closeEditModal()" class="w-8 h-8 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 hover:text-zinc-900 dark:hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <form id="editForm" class="space-y-4">
+        <input type="hidden" id="editDocId" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Título *</label>
+            <input id="editTitle" type="text" required
+              class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Slug *</label>
+            <input id="editSlug" type="text" required
+              class="w-full mono rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-xs text-sky-600 dark:text-sky-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Autor *</label>
+            <input id="editAuthor" type="text" required
+              class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Tags (separados por coma)</label>
+            <input id="editTags" type="text"
+              class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Resumen *</label>
+          <input id="editSummary" type="text" required
+            class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Contenido (bloques)</label>
+            <span id="editReadBadge" class="mono text-[11px] px-2 py-0.5 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">~1 min (auto)</span>
+          </div>
+          <textarea id="editContent" rows="8"
+            class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed"></textarea>
+          <p id="editPublishedNote" class="hidden text-xs text-amber-600 dark:text-amber-300 mt-1.5">
+            Este artículo ya está PUBLICADO. Por invariante de plantilla (allow_published_edit=false), solo se actualizarán título y slug.
+          </p>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeEditModal()"
+            class="px-4 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+            Cancelar
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-sm shadow-sky-500/20">
+            Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Vista 1: Artículos -->
+  <main id="viewArticles" class="max-w-7xl mx-auto px-6 py-8 space-y-6">
+    <!-- Mini Stats Bar -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+      <div class="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 shadow-sm">
+        <div class="text-[11px] uppercase tracking-wider font-semibold text-zinc-500">Total</div>
+        <div id="statTotal" class="text-2xl font-extrabold text-zinc-900 dark:text-white mt-0.5 mono">0</div>
+      </div>
+      <div class="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 shadow-sm">
+        <div class="text-[11px] uppercase tracking-wider font-semibold text-emerald-600 dark:text-emerald-400">Publicados</div>
+        <div id="statPublished" class="text-2xl font-extrabold text-zinc-900 dark:text-white mt-0.5 mono">0</div>
+      </div>
+      <div class="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 shadow-sm">
+        <div class="text-[11px] uppercase tracking-wider font-semibold text-amber-600 dark:text-amber-400">Borradores</div>
+        <div id="statDraft" class="text-2xl font-extrabold text-zinc-900 dark:text-white mt-0.5 mono">0</div>
+      </div>
+      <div class="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 shadow-sm">
+        <div class="text-[11px] uppercase tracking-wider font-semibold text-zinc-500">Archivados</div>
+        <div id="statArchived" class="text-2xl font-extrabold text-zinc-900 dark:text-white mt-0.5 mono">0</div>
+      </div>
+    </section>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+      <!-- Crear Artículo -->
+      <section class="lg:col-span-5">
+        <div class="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">
+          <h2 class="text-base font-bold text-zinc-900 dark:text-white mb-0.5">Nuevo Artículo</h2>
+          <p class="text-xs text-zinc-500 mb-5">El tiempo de lectura se calcula automáticamente según tus palabras.</p>
+
+          <form id="createForm" class="space-y-4">
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Título *</label>
+              <input id="titleInput" type="text" required placeholder="Ej. Arquitectura Hexagonal en FastAPI"
+                class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Slug (URL) *</label>
+                <input id="slugInput" type="text" required placeholder="arquitectura-hexagonal"
+                  class="w-full mono rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-xs text-sky-600 dark:text-sky-400" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Autor *</label>
+                <input id="authorInput" type="text" required value="Salazar Gumeta"
+                  class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Resumen / Extracto *</label>
+              <input id="summaryInput" type="text" required placeholder="Breve síntesis para la portada..."
+                class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Tags (separados por coma)</label>
+              <input id="tagsInput" type="text" placeholder="Python, FastAPI, Arquitectura"
+                class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Contenido *</label>
+                <span id="createReadBadge" class="mono text-[11px] px-2.5 py-0.5 rounded-full bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">~1 min de lectura (auto)</span>
+              </div>
+              <textarea id="contentInput" rows="7" required placeholder="Escribe párrafos separados por línea en blanco. Usa ## para subtítulos, > para citas y ``` para código..."
+                class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed"></textarea>
+            </div>
+
+            <button type="submit"
+              class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-sm shadow-md shadow-sky-500/20 transition">
+              + Crear Borrador en CMS
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Listado de Documentos -->
+      <section class="lg:col-span-7 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-base font-bold text-zinc-900 dark:text-white">Gestión de Documentos</h2>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-btn px-3 py-1.5 rounded-lg font-semibold">Todos</button>
+            <button onclick="setFilter('BORRADOR')" data-filter="BORRADOR" class="filter-btn px-3 py-1.5 rounded-lg">Borrador</button>
+            <button onclick="setFilter('EN_REVISION')" data-filter="EN_REVISION" class="filter-btn px-3 py-1.5 rounded-lg">En Revisión</button>
+            <button onclick="setFilter('PUBLICADO')" data-filter="PUBLICADO" class="filter-btn px-3 py-1.5 rounded-lg">Publicado</button>
+            <button onclick="setFilter('ARCHIVADO')" data-filter="ARCHIVADO" class="filter-btn px-3 py-1.5 rounded-lg">Archivado</button>
+          </div>
+        </div>
+
+        <div id="docsContainer" class="space-y-3"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Vista 2: Mi Perfil / Sobre mí -->
+  <main id="viewProfile" class="hidden max-w-3xl mx-auto px-6 py-8">
+    <div class="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-sm">
+      <h2 class="text-xl font-bold text-zinc-900 dark:text-white mb-1">Mi Perfil y Portada del Blog</h2>
+      <p class="text-xs text-zinc-500 mb-6">Los cambios se guardan en la API (<span class="mono">:8080/api/v1/profile</span>) y se reflejan en vivo en el Blog Público (<span class="mono">:8082</span>).</p>
+
+      <form id="profileForm" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Nombre del Blog</label>
+            <input id="profBlogName" type="text" required class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Iniciales Avatar</label>
+            <input id="profInitials" type="text" maxlength="4" required class="w-full mono rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-sky-600 dark:text-sky-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Tu Nombre (Autor)</label>
+            <input id="profAuthorName" type="text" required class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Rol / Especialidad</label>
+            <input id="profAuthorRole" type="text" required class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Título Principal (Hero)</label>
+          <input id="profHeroTitle" type="text" required class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Subtítulo (Hero)</label>
+          <textarea id="profHeroSubtitle" rows="2" required class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-800 dark:text-zinc-200"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Biografía ("Sobre el autor")</label>
+          <textarea id="profBio" rows="3" required class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-800 dark:text-zinc-200"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Tu Gmail (para recibir avisos de nuevos suscriptores)</label>
+          <input id="profAdminEmail" type="email" placeholder="tu.correo@gmail.com"
+            class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white" />
+          <p class="text-[11px] text-zinc-500 mt-1">Para envío real a Gmail, inicia el CMS (:8080) con tu Contraseña de Aplicación en <span class="mono">SMTP_PASSWORD</span>.</p>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">Badges de Tecnologías (coma)</label>
+          <input id="profBadges" type="text" class="w-full rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 focus:border-sky-500 focus:outline-none px-3.5 py-2.5 text-sm text-zinc-900 dark:text-white" />
+        </div>
+
+        <div class="pt-2 flex justify-end">
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-sm shadow-md shadow-sky-500/20 transition">
+            Guardar Perfil en API
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <!-- Vista 3: Suscriptores -->
+  <main id="viewSubscribers" class="hidden max-w-3xl mx-auto px-6 py-8">
+    <div class="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 sm:p-8 shadow-sm">
+      <div class="flex items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-xl font-bold text-zinc-900 dark:text-white mb-1">Suscriptores del Newsletter</h2>
+          <p id="subsCount" class="text-xs text-zinc-500 mono">Cargando...</p>
+        </div>
+        <button onclick="loadSubscribers()" class="px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+          Actualizar
+        </button>
+      </div>
+      <div id="subsList" class="divide-y divide-zinc-200 dark:divide-zinc-800"></div>
+    </div>
+  </main>
+
+  <script>
+    const CMS_API = "http://127.0.0.1:8080/api/v1";
+    const BLOG_URL = "http://127.0.0.1:8082";
+    let allDocs = [];
+    let currentFilter = "ALL";
+    let slugTouched = false;
+
+    function syncThemeIcon() {
+      const isDark = document.documentElement.classList.contains("dark");
+      document.getElementById("themeToggleBtn").textContent = isDark ? "☀" : "☾";
+    }
+    syncThemeIcon();
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle("dark");
+      localStorage.setItem("inkstack_admin_theme", isDark ? "dark" : "light");
+      syncThemeIcon();
+    }
+
+    function computeReadingMinutes(text) {
+      const words = (text || "").trim().split(/\s+/).filter(Boolean).length;
+      return Math.max(1, Math.round(words / 180));
+    }
+
+    document.getElementById("contentInput").addEventListener("input", (e) => {
+      const mins = computeReadingMinutes(e.target.value);
+      document.getElementById("createReadBadge").textContent = `~${mins} min de lectura (auto)`;
+    });
+    document.getElementById("editContent").addEventListener("input", (e) => {
+      const mins = computeReadingMinutes(e.target.value);
+      document.getElementById("editReadBadge").textContent = `~${mins} min (auto)`;
+    });
+
+    function switchTab(tab) {
+      const isArticles = tab === "articles";
+      const isProfile = tab === "profile";
+      const isSubs = tab === "subscribers";
+      document.getElementById("viewArticles").classList.toggle("hidden", !isArticles);
+      document.getElementById("viewProfile").classList.toggle("hidden", !isProfile);
+      document.getElementById("viewSubscribers").classList.toggle("hidden", !isSubs);
+
+      const activeCls = "px-3.5 py-1.5 rounded-lg bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white shadow-sm text-xs font-semibold transition";
+      const idleCls = "px-3.5 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white text-xs font-medium transition";
+      document.getElementById("tabBtnArticles").className = isArticles ? activeCls : idleCls;
+      document.getElementById("tabBtnProfile").className = isProfile ? activeCls : idleCls;
+      document.getElementById("tabBtnSubscribers").className = isSubs ? activeCls : idleCls;
+
+      if (isProfile) loadProfile();
+      if (isSubs) loadSubscribers();
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `fixed bottom-5 right-5 z-50 max-w-md px-4 py-3 rounded-xl border shadow-xl text-sm font-medium ${
+        isError
+          ? "bg-rose-50 dark:bg-rose-950/95 border-rose-300 dark:border-rose-500/50 text-rose-800 dark:text-rose-200"
+          : "bg-emerald-50 dark:bg-emerald-950/95 border-emerald-300 dark:border-emerald-500/50 text-emerald-800 dark:text-emerald-200"
+      }`;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 4500);
+    }
+
+    function slugify(text) {
+      return text.toString().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    }
+
+    document.getElementById("slugInput").addEventListener("input", () => { slugTouched = true; });
+    document.getElementById("titleInput").addEventListener("input", (e) => {
+      if (!slugTouched) document.getElementById("slugInput").value = slugify(e.target.value);
+    });
+
+    function parseContentToBlocks(rawText) {
+      const blocks = [];
+      const chunks = rawText.trim().split(/\n\s*\n/);
+      chunks.forEach((chunk, idx) => {
+        const trimmed = chunk.trim();
+        if (!trimmed) return;
+        const id = `b${idx + 1}`;
+        if (trimmed.startsWith("```")) {
+          const code = trimmed.replace(/^```[a-zA-Z0-9_-]*\n?/, "").replace(/```$/, "").trim();
+          blocks.push({ block_id: id, block_type: "code", order_index: idx, content_payload: { code, language: "python" }, style_config: {} });
+        } else if (trimmed.startsWith("### ")) {
+          blocks.push({ block_id: id, block_type: "h3", order_index: idx, content_payload: { text: trimmed.slice(4) }, style_config: {} });
+        } else if (trimmed.startsWith("## ")) {
+          blocks.push({ block_id: id, block_type: "h2", order_index: idx, content_payload: { text: trimmed.slice(3) }, style_config: {} });
+        } else if (trimmed.startsWith("> ")) {
+          blocks.push({ block_id: id, block_type: "quote", order_index: idx, content_payload: { text: trimmed.slice(2) }, style_config: {} });
+        } else {
+          blocks.push({ block_id: id, block_type: "paragraph", order_index: idx, content_payload: { text: trimmed }, style_config: {} });
+        }
+      });
+      return blocks;
+    }
+
+    function blocksToText(blocks) {
+      return (blocks || []).sort((a, b) => (a.order_index || 0) - (b.order_index || 0)).map((b) => {
+        const p = b.content_payload || {};
+        if (b.block_type === "h2" || b.block_type === "heading") return `## ${p.text || ""}`;
+        if (b.block_type === "h3") return `### ${p.text || ""}`;
+        if (b.block_type === "quote") return `> ${p.text || ""}`;
+        if (b.block_type === "code") return "```python\n" + (p.code || p.text || "") + "\n```";
+        return p.text || "";
+      }).join("\n\n");
+    }
+
+    function statusBadge(status) {
+      const styles = {
+        BORRADOR: "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30",
+        EN_REVISION: "bg-violet-100 text-violet-800 border-violet-300 dark:bg-violet-500/15 dark:text-violet-300 dark:border-violet-500/30",
+        PUBLICADO: "bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30",
+        ARCHIVADO: "bg-zinc-200 text-zinc-700 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700",
+      };
+      return `<span class="mono text-[11px] px-2.5 py-0.5 rounded-full border font-semibold ${styles[status] || styles.ARCHIVADO}">${status}</span>`;
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        const active = btn.dataset.filter === filter;
+        btn.className = `filter-btn px-3 py-1.5 rounded-lg text-xs border transition ${
+          active
+            ? "bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-500/40 font-semibold"
+            : "bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-200"
+        }`;
+      });
+      renderDocs();
+    }
+
+    async function loadDocuments() {
+      try {
+        const resp = await fetch(`${CMS_API}/documents`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        allDocs = await resp.json();
+
+        document.getElementById("statTotal").textContent = allDocs.length;
+        document.getElementById("statPublished").textContent = allDocs.filter(d => d.status === "PUBLICADO").length;
+        document.getElementById("statDraft").textContent = allDocs.filter(d => d.status === "BORRADOR" || d.status === "EN_REVISION").length;
+        document.getElementById("statArchived").textContent = allDocs.filter(d => d.status === "ARCHIVADO").length;
+
+        setFilter(currentFilter);
+      } catch (err) {
+        showToast(`No se pudo cargar documentos: ${err.message}`, true);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function renderDocs() {
+      const container = document.getElementById("docsContainer");
+      const list = currentFilter === "ALL" ? allDocs : allDocs.filter((d) => d.status === currentFilter);
+
+      if (!list.length) {
+        container.innerHTML = `<div class="bg-white dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 rounded-2xl p-8 text-center text-sm text-zinc-500">No hay documentos en esta vista.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map((doc) => {
+        const meta = doc.metadata_values || {};
+        const canPublish = doc.status === "BORRADOR" || doc.status === "EN_REVISION";
+        const canEdit = doc.status !== "ARCHIVADO";
+        const canArchive = doc.status !== "ARCHIVADO";
+        const isPublished = doc.status === "PUBLICADO";
+        const mins = meta.reading_time_min || computeReadingMinutes(blocksToText(doc.canvas_blocks));
+
+        return `
+          <div class="bg-white dark:bg-zinc-900/90 border border-zinc-200 dark:border-zinc-800 hover:border-sky-400/60 dark:hover:border-zinc-700 rounded-2xl p-5 shadow-sm transition">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-2">
+              <div>
+                <div class="flex items-center gap-2.5 flex-wrap mb-1.5">
+                  ${statusBadge(doc.status)}
+                  <span class="mono text-xs text-zinc-500">/${escapeHtml(doc.slug)}</span>
+                </div>
+                <h3 class="text-base font-bold text-zinc-900 dark:text-white">${escapeHtml(doc.title)}</h3>
+              </div>
+              <div class="text-right text-xs text-zinc-500 mono">
+                <div>${escapeHtml(meta.author || "N/A")} · ${mins} min</div>
+                ${doc.build_status ? `<div>Build: ${escapeHtml(doc.build_status)}</div>` : ""}
+              </div>
+            </div>
+
+            <p class="text-xs text-zinc-600 dark:text-zinc-400 mb-4 line-clamp-2">${escapeHtml(meta.summary || "Sin resumen.")}</p>
+
+            <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
+              <a href="${BLOG_URL}/preview/${encodeURIComponent(doc.slug)}" target="_blank"
+                class="px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 text-xs font-semibold transition">
+                Ver Preview &nearr;
+              </a>
+
+              ${isPublished ? `
+                <a href="${BLOG_URL}/posts/${encodeURIComponent(doc.slug)}" target="_blank"
+                  class="px-3 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-500/15 hover:bg-sky-100 dark:hover:bg-sky-500/25 border border-sky-200 dark:border-sky-500/30 text-sky-700 dark:text-sky-300 text-xs font-semibold transition">
+                  Ver Público &nearr;
+                </a>
+              ` : ""}
+
+              ${canEdit ? `
+                <button onclick="openEditModal('${doc.document_id}')"
+                  class="px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 border border-zinc-200 dark:border-zinc-700 text-zinc-800 dark:text-zinc-100 text-xs font-semibold transition">
+                  Editar
+                </button>
+              ` : ""}
+
+              ${canPublish ? `
+                <button onclick="publishDoc('${doc.document_id}', '${doc.status}')"
+                  class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                  Publicar
+                </button>
+              ` : ""}
+
+              ${canArchive ? `
+                <button onclick="archiveDoc('${doc.document_id}')"
+                  class="ml-auto px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-semibold transition">
+                  Archivar / Ocultar
+                </button>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openEditModal(id) {
+      const doc = allDocs.find((d) => d.document_id === id);
+      if (!doc) return;
+      const meta = doc.metadata_values || {};
+      const txt = blocksToText(doc.canvas_blocks);
+      document.getElementById("editDocId").value = doc.document_id;
+      document.getElementById("editModalSubtitle").textContent = `ID: ${doc.document_id} · Estado: ${doc.status}`;
+      document.getElementById("editTitle").value = doc.title || "";
+      document.getElementById("editSlug").value = doc.slug || "";
+      document.getElementById("editAuthor").value = meta.author || "";
+      document.getElementById("editSummary").value = meta.summary || "";
+      document.getElementById("editTags").value = Array.isArray(meta.tags) ? meta.tags.join(", ") : (meta.tags || "");
+      document.getElementById("editContent").value = txt;
+      document.getElementById("editReadBadge").textContent = `~${computeReadingMinutes(txt)} min (auto)`;
+
+      const isPub = doc.status === "PUBLICADO";
+      document.getElementById("editPublishedNote").classList.toggle("hidden", !isPub);
+      document.getElementById("editModal").classList.remove("hidden");
+    }
+
+    function closeEditModal() {
+      document.getElementById("editModal").classList.add("hidden");
+    }
+
+    document.getElementById("editForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("editDocId").value;
+      const doc = allDocs.find((d) => d.document_id === id);
+      const isPub = doc && doc.status === "PUBLICADO";
+      const allowPubEdit = doc?.frozen_template?.allow_published_edit ?? false;
+
+      const payload = {
+        title: document.getElementById("editTitle").value.trim(),
+        slug: document.getElementById("editSlug").value.trim(),
+      };
+
+      if (!isPub || allowPubEdit) {
+        const rawText = document.getElementById("editContent").value;
+        const tagsRaw = document.getElementById("editTags").value.trim();
+        const tags = tagsRaw ? tagsRaw.split(",").map((t) => t.trim()).filter(Boolean) : [];
+        payload.metadata_values = {
+          author: document.getElementById("editAuthor").value.trim(),
+          summary: document.getElementById("editSummary").value.trim(),
+          reading_time_min: computeReadingMinutes(rawText),
+          ...(tags.length ? { tags } : {}),
+        };
+        payload.canvas_blocks = parseContentToBlocks(rawText);
+      }
+
+      try {
+        const resp = await fetch(`${CMS_API}/documents/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+        closeEditModal();
+        showToast("Artículo actualizado correctamente.");
+        await loadDocuments();
+      } catch (err) {
+        showToast(`Error al actualizar: ${err.message}`, true);
+      }
+    });
+
+    async function publishDoc(id, currentStatus) {
+      try {
+        if (currentStatus === "BORRADOR") {
+          const rev = await fetch(`${CMS_API}/documents/${id}/submit-review`, { method: "POST" });
+          if (!rev.ok) {
+            const errData = await rev.json();
+            throw new Error(errData.detail || "No se pudo pasar a revisión");
+          }
+        }
+        const resp = await fetch(`${CMS_API}/documents/${id}/publish`, { method: "POST" });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+        showToast(`¡Artículo publicado! (build: ${data.build_status || "ok"})`);
+        await loadDocuments();
+      } catch (err) {
+        showToast(`No se pudo publicar: ${err.message}`, true);
+      }
+    }
+
+    async function archiveDoc(id) {
+      try {
+        const resp = await fetch(`${CMS_API}/documents/${id}/archive`, { method: "POST" });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+        showToast("Documento archivado y ocultado del blog público.");
+        await loadDocuments();
+      } catch (err) {
+        showToast(`No se pudo archivar: ${err.message}`, true);
+      }
+    }
+
+    document.getElementById("createForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const title = document.getElementById("titleInput").value.trim();
+      const slug = document.getElementById("slugInput").value.trim();
+      const author = document.getElementById("authorInput").value.trim();
+      const summary = document.getElementById("summaryInput").value.trim();
+      const tagsRaw = document.getElementById("tagsInput").value.trim();
+      const rawContent = document.getElementById("contentInput").value;
+      const readingMin = computeReadingMinutes(rawContent);
+
+      const tags = tagsRaw ? tagsRaw.split(",").map((t) => t.trim()).filter(Boolean) : [];
+      const payload = {
+        slug,
+        title,
+        content_type: "DEV_BLOG",
+        metadata_values: {
+          author,
+          summary,
+          reading_time_min: readingMin,
+          ...(tags.length ? { tags } : {}),
+        },
+        canvas_blocks: parseContentToBlocks(rawContent),
+      };
+
+      try {
+        const resp = await fetch(`${CMS_API}/documents`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+
+        showToast(`Borrador "${data.title}" creado (~${readingMin} min de lectura).`);
+        e.target.reset();
+        document.getElementById("authorInput").value = author;
+        document.getElementById("createReadBadge").textContent = "~1 min de lectura (auto)";
+        slugTouched = false;
+        await loadDocuments();
+      } catch (err) {
+        showToast(`Error al crear artículo: ${err.message}`, true);
+      }
+    });
+
+    async function loadProfile() {
+      try {
+        const resp = await fetch(`${CMS_API}/profile`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const p = await resp.json();
+        document.getElementById("profBlogName").value = p.blog_name || "";
+        document.getElementById("profInitials").value = p.avatar_initials || "";
+        document.getElementById("profAuthorName").value = p.author_name || "";
+        document.getElementById("profAuthorRole").value = p.author_role || "";
+        document.getElementById("profHeroTitle").value = p.hero_title || "";
+        document.getElementById("profHeroSubtitle").value = p.hero_subtitle || "";
+        document.getElementById("profBio").value = p.bio || "";
+        document.getElementById("profAdminEmail").value = p.admin_email || "";
+        document.getElementById("profBadges").value = (p.badges || []).join(", ");
+      } catch (err) {
+        showToast(`No se pudo cargar perfil: ${err.message}`, true);
+      }
+    }
+
+    document.getElementById("profileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const badgesRaw = document.getElementById("profBadges").value.trim();
+      const payload = {
+        blog_name: document.getElementById("profBlogName").value.trim(),
+        avatar_initials: document.getElementById("profInitials").value.trim(),
+        author_name: document.getElementById("profAuthorName").value.trim(),
+        author_role: document.getElementById("profAuthorRole").value.trim(),
+        hero_title: document.getElementById("profHeroTitle").value.trim(),
+        hero_subtitle: document.getElementById("profHeroSubtitle").value.trim(),
+        bio: document.getElementById("profBio").value.trim(),
+        admin_email: document.getElementById("profAdminEmail").value.trim() || null,
+        badges: badgesRaw ? badgesRaw.split(",").map((b) => b.trim()).filter(Boolean) : [],
+      };
+
+      try {
+        const resp = await fetch(`${CMS_API}/profile`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || `HTTP ${resp.status}`);
+        showToast("Perfil actualizado. Refresca el blog público (:8082).");
+      } catch (err) {
+        showToast(`Error al guardar perfil: ${err.message}`, true);
+      }
+    });
+
+    async function loadSubscribers() {
+      try {
+        const resp = await fetch(`${CMS_API}/subscribers`);
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const subs = await resp.json();
+        document.getElementById("subsCount").textContent = `${subs.length} suscriptor(es) registrados en SQLite`;
+        const listEl = document.getElementById("subsList");
+        if (!subs.length) {
+          listEl.innerHTML = `<div class="py-8 text-center text-sm text-zinc-500">Aún no hay suscriptores.</div>`;
+          return;
+        }
+        listEl.innerHTML = subs.map((s) => `
+          <div class="py-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-semibold text-zinc-900 dark:text-white">${escapeHtml(s.email)}</div>
+              <div class="text-xs text-zinc-500 mono">Suscrito: ${escapeHtml(String(s.created_at).slice(0, 19).replace('T', ' '))}</div>
+            </div>
+            <button onclick="deleteSubscriber('${s.subscriber_id}')"
+              class="px-3 py-1 rounded-lg bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-semibold">
+              Eliminar
+            </button>
+          </div>
+        `).join("");
+      } catch (err) {
+        showToast(`Error al cargar suscriptores: ${err.message}`, true);
+      }
+    }
+
+    async function deleteSubscriber(id) {
+      try {
+        const resp = await fetch(`${CMS_API}/subscribers/${id}`, { method: "DELETE" });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        showToast("Suscriptor eliminado.");
+        await loadSubscribers();
+      } catch (err) {
+        showToast(`Error al eliminar: ${err.message}`, true);
+      }
+    }
+
+    loadDocuments();
+  </script>
+</body>
+</html>
